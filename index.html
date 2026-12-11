@@ -359,7 +359,7 @@ function openNC(id,ty){
   [CP.h,CP.s,CP.v]=hex2hsv(NC.color);renderNC();
 }
 function renderNC(){
-  const old=$('#sh .sheet>div'),st=old?old.scrollTop:0;
+  const ae=document.activeElement;if(ae&&ae.tagName=='INPUT')ae.blur();const old=$('#sh .sheet>div'),st=old?old.scrollTop:0;
   const sw=COL.map(c=>`<button style='--c:${c}' class='${NC.color==c?'sel':''}' onclick='NC.color="${c}";[CP.h,CP.s,CP.v]=hex2hsv(NC.color);renderNC()'></button>`).join('');
   $('#sh').innerHTML=`<div class='sheet' onclick='if(event.target==this)closeNC()'><div><b>${NC.id?'Изменить категорию':'Новая категория ('+(NC.type=='e'?'расход':'доход')+')'}</b>
   <div class='field' style='margin-top:12px'><input id='ncn' placeholder='Название' value="${esc(NC.name)}" oninput='NC.name=this.value'></div>
@@ -379,6 +379,7 @@ function cpInit(){
   const place=()=>{m.style.left=CP.s*100+'%';m.style.top=(1-CP.v)*100+'%'};
   const apply=skip=>{NC.color=hsv2hex(CP.h,CP.s,CP.v);sv.style.background=svBg(CP.h);if(!skip)hx.value=NC.color;const p=$('#pv');if(p&&!NC.bare)p.style.background=NC.color;place()};
   const mv=e=>{const r=sv.getBoundingClientRect();CP.s=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));CP.v=1-Math.min(1,Math.max(0,(e.clientY-r.top)/r.height));apply()};
+  $('#sh').onpointerdown=e=>{const t=e.target,a=document.activeElement;if(!(t.tagName=='INPUT'&&t.type!='range')&&a&&a.blur)a.blur()};
   sv.onpointerdown=e=>{sv.setPointerCapture(e.pointerId);mv(e);sv.onpointermove=mv};
   sv.onpointerup=sv.onpointercancel=()=>{sv.onpointermove=null};
   hu.oninput=e=>{CP.h=+e.target.value;apply()};
@@ -394,6 +395,23 @@ function setEmo(el){
   NC.icon=e;el.value=e;const p=$('#pv');if(p)p.textContent=e;
   document.querySelectorAll('#sh .pick:not(.c) button').forEach(b=>b.classList.toggle('sel',b.textContent==e));
 }
+/* кнопка «назад» на телефоне: шаг назад внутри приложения */
+let lastBack=0;
+function backStep(){
+  if($('#lk').innerHTML){if(PM!='unlock')$('#lk').innerHTML='';return true}
+  if($('#sh').innerHTML){$('#sh').innerHTML='';NC=null;TR=null;return true}
+  if($('#ov').innerHTML){closeAdd();return true}
+  if($('#pg').innerHTML){DB?closeDebt():closePg();return true}
+  if(view!='rec'){go('rec');return true}
+  return false;
+}
+try{history.replaceState({r:1},'');history.pushState({a:1},'')}catch(e){}
+addEventListener('popstate',()=>{
+  if(backStep()){history.pushState({a:1},'');return}
+  const t=Date.now();
+  if(t-lastBack<2000){history.back();return}
+  lastBack=t;history.pushState({a:1},'');toast('Нажмите «назад» ещё раз, чтобы выйти');
+});
 if(S.pin)lock('unlock');
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script></body></html>
